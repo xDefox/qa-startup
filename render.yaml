@@ -4,8 +4,25 @@ services:
     env: docker
     dockerfilePath: Dockerfile
     healthCheckPath: /healthz
+    autoDeploy: true
     envVars:
       - key: WEBSCOPE_HOST
         value: "0.0.0.0"
-      - key: WEBSCOPE_PORT
-        value: "8000"
+      # CMD слушает ${PORT:-8000}; PORT выставляет сам Render — WEBSCOPE_PORT не фиксируем.
+      # Эфемерная БД для демо; для сохранности — paid disk + WEBSCOPE_DB_PATH на volume.
+      - key: WEBSCOPE_DB_PATH
+        value: "/tmp/webscope.db"
+      - key: PLAYWRIGHT_BROWSERS_PATH
+        value: "/ms-playwright"
+      # Chromium падает по OOM на 512 МБ free — держим 1 прогон; при OOM апгрейд Render Starter 1 ГБ.
+      - key: WEBSCOPE_MAX_CONCURRENT_SCANS
+        value: "1"
+      - key: WEBSCOPE_SCAN_TIMEOUT
+        value: "60"
+      - key: WEBSCOPE_ALLOW_PRIVATE
+        value: "0"
+      # Секреты вводить в Render Env (не в репо):
+      - key: WEBSCOPE_AUTH_KEY
+        sync: false
+      - key: WEBSCOPE_AUTH_PASSWORD
+        sync: false
