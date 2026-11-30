@@ -237,6 +237,9 @@ def run_detail(request: Request, site_id: int, run_id: int, state: AppState = De
     if not run or run.site_id != site.id:
         raise HTTPException(status_code=404, detail="Прогон не найден")
     context = _report_context(state, site, run)
+    # та же Free-заглушка, что на основной странице отчёта
+    if context.get("view") is not None and _is_free_access(state.storage, site.organization_id):
+        context["view"] = apply_free_limit(context["view"])
     context["is_history"] = True
     return _page(state, request, "site.html", context)
 
