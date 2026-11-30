@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+import os
+
 from ..models import ScanResult, Severity
 from ..pages import page_notes
 from ..scoring import group_by_rule, is_false_positive, is_site_defect, plain_impact, score_label, top_actions
@@ -79,6 +81,140 @@ def problem_view(group: dict) -> dict:
         "details": details,  # <-- added for FP button and template access
         "id": getattr(rep, "id", None),  # database ID for FP button
     }
+
+
+# --- Free-тариф: заглушка «5 находок, остальное — за тарифом» -----------------
+# Находка = уникальное правило × страница (см. docs/ECONOMICS.md). Для бесплатного
+# доступа (незарегистрированные/без активной подписки/пакета) показываем первые
+# FREE_FINDING_LIMIT находок по серьёзности; остальное скрыто с предложением
+# сменить тариф. Балл, блокеры, план действий, дифф, внешние/FP группы не режем.
+# Полный отчёт/выгрузки гейтятся отдельно (см. docs); здесь — отображение.
+
+def _free_limit() -> int:
+    raw = (os.environ.get("WEBSCOPE_FREE_LIMIT") or "").strip()
+    try:
+        value = int(raw)
+    except ValueError:
+        return FREE_FINDING_LIMIT
+    return value if value >= 0 else FREE_FINDING_LIMIT
+
+
+FREE_FINDING_LIMIT = 5
+
+# Порядок показа: критично → существенно → средние (moderate) → малые → внешние.
+_SEVERITY_RANK = {
+    Severity.CRITICAL.value: 0,
+    Severity.SERIOUS.value: 1,
+    Severity.MODERATE.value: 2,
+    Severity.MINOR.value: 3,
+    "external": 4,
+}
+_KEEP_GROUP_KEYS = ("critical", "serious", "moderate", "minor")
+# серьёзность -> (ключ breakdown, формы ед/число: 1 / 2-4 / 5+)
+_BREAKDOWN_FORMS = {
+    Severity.CRITICAL.value: ("критические", ("критическая", "критические", "критических")),
+    Severity.SERIOUS.value: ("существенные", ("существенная", "существенные", "существенных")),
+    Severity.MODERATE.value: ("средние", ("средняя", "средние", "средних")),
+    Severity.MINOR.value: ("малые", ("малая", "малые", "малых")),
+}
+_BREAKDOWN_LABELS = {sev: forms[0] for sev, forms in _BREAKDOWN_FORMS.items()}
+
+
+def _ru_plural(number: int, one: str, few: str, many: str) -> str:
+    """Русская форма слова по числу: 1 / 2-4 / 5+ (как `ru_plural` в presentation)."""
+    n = abs(int(number))
+    if n % 10 == 1 and n % 100 != 11:
+        return one
+    if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14:
+        return few
+    return many
+
+
+def _breakdown_text(kept: list) -> str:
+    counts = {sev: 0 for sev in _BREAKDOWN_FORMS}
+    for _group, problem in kept:
+        sev = problem.get("severity", "")
+        if sev in counts:
+            counts[sev] += 1
+    parts = []
+    for sev, (_key, forms) in _BREAKDOWN_FORMS.items():
+        n = counts[sev]
+        if n:
+            parts.append(f"{n} {_ru_plural(n, *forms)}")
+    return " · ".join(parts)
+
+
+def apply_free_limit(view: dict | None, limit: int | None = None) -> dict | None:
+    """Возвращает копию `view` с ограничением находок для Free; не мутирует вход.
+
+    `limit=None` → `_free_limit()` (env `WEBSCOPE_FREE_LIMIT`, по умолчанию 5).
+    `limit=0` → ничего не показывать (все own-группы пусты), `limit<0` не использовать.
+    Ставит `view["free_stub"]`: None (не нужна) или
+    {shown, hidden, total, limit, breakdown{critical,serious,moderate,minor}}.
+    """
+    if not view:
+        return view
+    lim = _free_limit() if limit is None else int(limit)
+    if lim < 0:
+        return view
+
+    own_groups = [g for g in view.get("groups", []) if g.get("key") in _KEEP_GROUP_KEYS]
+    other_groups = [g for g in view.get("groups", []) if g.get("key") not in _KEEP_GROUP_KEYS]
+
+    # собрать own-находки по серьёзности (стабильно, сохраняя порядок внутри группы)
+    flat = []
+    for group in own_groups:
+        for problem in group.get("problems", []):
+            flat.append((group, problem))
+    flat.sort(key=lambda gp: _SEVERITY_RANK.get(gp[1].get("severity", ""), 3))
+
+    total_own = len(flat)
+    kept = flat[:lim]
+
+    # пересобрать own-группы из оставшихся, сохраняя порядок severity-групп
+    new_own = []
+    for group in own_groups:
+        problems = [p for (g, p) in kept if g is group]
+        if not problems:
+            continue
+        ng = dict(group)
+        ng["problems"] = problems
+        # count у группы = число правил; после обрезки отражаем показанные
+        ng["count"] = len(problems)
+        new_own.append(ng)
+
+    # порядок severity-групп как в SEVERITY_GROUPS
+    new_own.sort(key=lambda g: _SEVERITY_RANK.get(_group_severity(g), 3))
+
+    shown = len(kept)
+    hidden = max(0, total_own - shown)
+    breakdown = {key: 0 for key in _BREAKDOWN_LABELS.values()}
+    for _group, problem in kept:
+        sev = problem.get("severity", "")
+        label = _BREAKDOWN_LABELS.get(sev)
+        if label:
+            breakdown[label] += 1
+    breakdown_text = _breakdown_text(kept)
+
+    out = dict(view)
+    out["groups"] = new_own + other_groups
+    out["free_stub"] = (
+        None
+        if hidden <= 0
+        else {
+            "shown": shown,
+            "hidden": hidden,
+            "total": total_own,
+            "limit": lim,
+            "breakdown": breakdown,
+            "breakdown_text": breakdown_text,
+        }
+    )
+    return out
+
+
+def _group_severity(group: dict) -> str:
+    return group.get("key", "")
 
 
 def build_report_view(storage: Storage, run: Run) -> dict:

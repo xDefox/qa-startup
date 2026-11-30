@@ -90,6 +90,18 @@
       </noscript>
     </div>
 
+    {% if view.free_stub %}
+    <div class="free-stub" role="note">
+      <p class="free-stub__title">
+        <strong>Показано {{ view.free_stub.shown }} из {{ view.free_stub.total }}.</strong>
+        Осталось ещё <strong>{{ view.free_stub.hidden }} {{ view.free_stub.hidden | ru_plural('проверка', 'проверки', 'проверок') }}</strong> —
+        <strong>смените тариф, чтобы посмотреть.</strong>
+      </p>
+      {% if view.free_stub.breakdown_text %}<p class="muted small">{{ view.free_stub.breakdown_text }}</p>{% endif %}
+      <p class="muted small">Free-тариф: {{ view.free_stub.limit }} находок. Полный отчёт — на оплаченном тарифе.</p>
+    </div>
+    {% endif %}
+
     {{ findings_table(view) }}
     {{ findings_list(view) }}
   </div>

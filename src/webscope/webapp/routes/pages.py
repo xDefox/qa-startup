@@ -24,7 +24,7 @@ from ..services.site_service import (
 )
 from ..state import AppState, get_state
 from ..urls import normalize_url
-from ..views import SCHEDULE_LABELS, SCHEDULE_OPTIONS, build_report_view
+from ..views import SCHEDULE_LABELS, SCHEDULE_OPTIONS, apply_free_limit, build_report_view
 
 router = APIRouter()
 
@@ -179,6 +179,24 @@ def _report_context(state: AppState, site, run, *, pending=None, last_error=None
     }
 
 
+def _is_free_access(storage, organization_id: int | None) -> bool:
+    """Free-доступ: нет активной оплаченной подписки и нет активного пакета.
+
+    Биллинг подключается постепенно: пока нет подписки/пакета — free.
+    `organization_id=None` → free. Статус подписки `active`/`trial` + план не free → не free.
+    """
+    if not organization_id:
+        return True
+    sub = storage.get_organization_subscription(organization_id)
+    paid = bool(
+        sub
+        and (sub.get("plan") or "").strip().lower() not in ("", "free")
+        and (sub.get("status") or "").strip().lower() in ("active", "trial")
+    )
+    pkg = storage.get_active_package_for_org(organization_id)
+    return not (paid or pkg)
+
+
 @router.get("/sites/{site_id}", response_class=HTMLResponse)
 def site_page(request: Request, site_id: int, state: AppState = Depends(get_state)):
     site = get_site_or_404(state, site_id, get_current_user(request)["id"])
@@ -186,12 +204,11 @@ def site_page(request: Request, site_id: int, state: AppState = Depends(get_stat
     last = state.storage.latest_ok_run(site.id)
     newest = state.storage.latest_run(site.id)
     last_error = newest.error if newest and newest.status == "error" else None
-    return _page(
-        state,
-        request,
-        "site.html",
-        _report_context(state, site, last, pending=pending, last_error=last_error),
-    )
+    context = _report_context(state, site, last, pending=pending, last_error=last_error)
+    # Free-заглушка: 5 находок + «осталось N, смените тариф»; оплаченным — полное.
+    if context.get("view") is not None and _is_free_access(state.storage, site.organization_id):
+        context["view"] = apply_free_limit(context["view"])
+    return _page(state, request, "site.html", context)
 
 
 @router.post("/sites/{site_id}/scan")

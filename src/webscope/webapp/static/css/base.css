@@ -464,3 +464,14 @@ hr {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Free-тариф: заглушка «5 находок, остальное — за тарифом» */
+.free-stub {
+  margin: 12px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line, #E4E7EC);
+  border-radius: 14px;
+  background: var(--surface-soft, #F6F7F9);
+}
+.free-stub__title { margin: 0 0 6px; }
+.free-stub p.muted.small { margin: 6px 0 0; }
