@@ -1,12 +1,17 @@
 # Питч webscope
 
-> **Новое (2026-12-02):** рынок и экономика пересчитаны по реальным данным.
-> Оригинальный билдер не тронут — `build_pitch5.py` как был; правки лежат отдельно
-> в `build_pitch5_v3.py`. PDF собирается без deckcraft-cli:
-> `python3 pitch/render_deck.py` (или `--builder original` для исходной версии).
-> Готовые файлы: `webscope-pitch-5min-v3.pdf` и `webscope-pitch-5min-original.pdf`.
-> Источники и список правок — `webscope-pitch-final-notes.md`,
-> сценарий речи — `speech-5min.md`.
+> **Новое (2026-12-02):** актуальная дека — `pitch-final.pptx` / `pitch-final.pdf`
+> (12 видимых слайдов + 5 скрытых Q&A). Это ваш `pitch final.pptx` с
+> пересчитанным рынком (слайд 08) и экономикой (слайд 09); исходник сохранён
+> байт в байт как `pitch-old.pptx` / `pitch-old.pdf`, заметки к нему —
+> `pitch-old-notes.pdf`.
+>
+> Пересобрать: `python3 pitch/build-pitch.py && python3 pitch/render-pdf.py`.
+> Что и почему изменено — `notes.md`; сценарий речи — `speech.md`;
+> ваш исходный конспект — `speech-outline.md`.
+>
+> Разделы ниже описывают **прежние** версии (`webscope-pitch-*`) и их билдеры;
+> цифры рынка и экономики в них устарели — актуальные в `notes.md`.
 
 Три версии и отдельный Q&A:
 
