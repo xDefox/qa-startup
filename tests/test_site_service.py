@@ -22,9 +22,15 @@ from webscope.webapp.storage import Storage
 
 @pytest.fixture(autouse=True)
 def _auth_key(monkeypatch):
-    """Устанавливает валидный Fernet ключ для тестов site_service."""
-    # 32 байта base64: 44 символа, валидный для cryptography.fernet.Fernet
-    monkeypatch.setenv("WEBSCOPE_AUTH_KEY", "FkS2vTpv7JfHZFk7TY7uhjEyiy5JulF-oVDQ6vPgLLU=")
+    """Ставит валидный Fernet-ключ, сгенерированный на время теста.
+
+    Ключ именно генерируется: захардкоженная строка выглядит для сканеров
+    секретов (gitleaks в CI) как настоящий ключ, хотя это одноразовое значение
+    только для тестового окружения.
+    """
+    from cryptography.fernet import Fernet
+
+    monkeypatch.setenv("WEBSCOPE_AUTH_KEY", Fernet.generate_key().decode())
 
 
 @pytest.fixture
