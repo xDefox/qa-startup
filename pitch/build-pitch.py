@@ -65,6 +65,9 @@ TEXT_PATCHES: list[tuple[int, str, str]] = [
     (9, "Дальше — маржа.", "Безубыточность — 4 клиента."),
     (9, "10 клиентов окупают постоянные расходы.",
      "Постоянные: хостинг $25 · LLM-API $25 · домен и почта $10."),
+    # ---------------------------------------------------------- 10 / план
+    (10, "29 контактов → 10 пилотов", "29 контактов → 3–4 пилота"),
+    # ---------------------------------------------------------- 09 / экономика
     (9, "LTV ~$128 (8 мес × $16)  ·  CAC ~$30  ·  окупаемость ~2 мес — гипотеза",
      "LTV ~$134 (8 мес × $16,69) · CAC — гипотеза $30 · окупаемость ~2 мес"),
     (9, "Цифры консервативные: резерв на налоги заложен в $16. "
@@ -97,6 +100,7 @@ NOTES_SET: dict[int, str] = {
 #: заметки докладчика: точечные замены внутри текста
 NOTES_REPLACE: list[tuple[int, str, str]] = [
     (1, "отчёт за 30–60 секунд", "отчёт за 30–120 секунд"),
+    (10, "29 контактов → 10 платящих пилотов", "29 контактов → 3–4 платящих пилота"),
     (17, "6 пакетов или 10 подписок покрывают постоянные ~150 долларов в месяц",
          "2 пакета или 4 подписки покрывают постоянные ~60 долларов в месяц"),
 ]
@@ -125,10 +129,25 @@ def main() -> int:
         slide = slides[page - 1]
         hits = [sh for sh in slide.shapes
                 if sh.has_text_frame and sh.text_frame.text.strip() == old]
-        if not hits:
-            raise SystemExit(f"слайд {page}: не найдено {old!r} — патч устарел")
-        for shape in hits:
-            set_para_text(shape, new)
+        if hits:
+            for shape in hits:
+                set_para_text(shape, new)
+        else:
+            # блок многострочный: меняем только нужную строку-абзац
+            found = 0
+            for shape in slide.shapes:
+                if not shape.has_text_frame:
+                    continue
+                for paragraph in shape.text_frame.paragraphs:
+                    if paragraph.text.strip() == old:
+                        runs = paragraph.runs
+                        runs[0].text = new
+                        for extra in runs[1:]:
+                            extra.text = ""
+                        found += 1
+            if not found:
+                raise SystemExit(f"слайд {page}: не найдено {old!r} — патч устарел")
+            hits = [1]
         applied.append((page, old))
 
     # плашка SAM: 39/315 от полной шкалы 520 pt
