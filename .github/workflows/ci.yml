@@ -78,4 +78,29 @@ jobs:
           tar -xzf /tmp/gitleaks.tar.gz -C /tmp
           /tmp/gitleaks --version
       - name: gitleaks (секреты в git-истории и рабочем дереве)
-        run: /tmp/gitleaks git .
+        shell: bash
+        # Отчёт в JSON остаётся в артефактах: через API полный лог джобы
+        # недоступен, а без отчёта непонятно, на что именно ругается gitleaks.
+        run: |
+          set +e
+          /tmp/gitleaks git . --report-format json --report-path /tmp/gitleaks.json --redact
+          status=$?
+          python - <<'PY' || true
+          import json
+          try:
+              data = json.load(open("/tmp/gitleaks.json"))
+          except Exception:
+              data = []
+          for item in data[:20]:
+              print(f"::error file={item.get('File','?')},line={item.get('StartLine',1)}::"
+                    f"{item.get('RuleID','secret')}: {item.get('Description','')}")
+          print(f"gitleaks findings: {len(data)}")
+          PY
+          exit $status
+      - name: Сохранить отчёт gitleaks
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gitleaks-report
+          path: /tmp/gitleaks.json
+          if-no-files-found: ignore

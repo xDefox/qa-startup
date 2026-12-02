@@ -72,5 +72,6 @@ def test_jobs_running_pytest_install_web_extras() -> None:
 def test_browser_job_actually_runs_browser_tests() -> None:
     """Джоба не должна остаться пустой заготовкой без браузерных тестов."""
     job = _jobs()["test-browser"]
-    assert 'pytest -m "browser"' in job
+    # e2e-модули требуют запущенного сервера — здесь только `browser and not e2e`.
+    assert 'pytest -m "browser and not e2e"' in job
     assert "playwright install" in job
