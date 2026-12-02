@@ -119,11 +119,11 @@ class WebhookQueue:
 
             # Запускаем инкрементальный скан
 
-            from ..scheduler import Monitor, ScanOptions
+            from ..scheduler import DEFAULT_DEPTH, DEFAULT_MAX_PAGES, Monitor, ScanOptions
 
             options = ScanOptions(
-                max_pages=20,
-                depth=2,
+                max_pages=DEFAULT_MAX_PAGES,
+                depth=DEFAULT_DEPTH,
                 timeout_ms=30000,
                 allow_private=False,
                 checks=["a11y", "console", "forms", "performance"],

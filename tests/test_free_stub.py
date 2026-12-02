@@ -1,7 +1,20 @@
-"""Free-заглушка: 5 находок по серьёзности + «осталось N, смените тариф»."""
+"""Free-заглушка: 5 находок по серьёзности + «осталось N, смените тариф».
+
+Заглушка выключена по умолчанию (пилот — полный доступ): включается только
+явным ``WEBSCOPE_FREE_LIMIT``. Ниже проверяем и сам механизм, и то, что без
+переменной отчёт не режется.
+"""
 from __future__ import annotations
 
-from webscope.webapp.views import FREE_FINDING_LIMIT, apply_free_limit
+import pytest
+
+from webscope.webapp.views import FREE_FINDING_LIMIT, apply_free_limit, apply_free_limit_enabled
+
+
+@pytest.fixture(autouse=True)
+def _no_env_limit(monkeypatch):
+    """Тесты механизма не должны зависеть от окружения прогона."""
+    monkeypatch.delenv("WEBSCOPE_FREE_LIMIT", raising=False)
 
 
 def _problem(sev, rule, n=1):
@@ -30,18 +43,33 @@ def _view():
 
 def test_no_truncation_when_under_limit():
     small = {"total": 3, "groups": [{"title": "m", "key": "minor", "count": 3, "problems": [_problem("minor", f"m{i}") for i in range(3)]}]}
-    out = apply_free_limit(small)
+    out = apply_free_limit(small, limit=5)
     assert out["free_stub"] is None
     assert sum(len(g["problems"]) for g in out["groups"]) == 3
 
 
-def test_default_limit_is_five():
+def test_full_access_by_default():
+    """Пилот: без WEBSCOPE_FREE_LIMIT отчёт не режется и баннера нет."""
+    assert apply_free_limit_enabled() is False
+    v = _view()
+    out = apply_free_limit(v)
+    assert out["free_stub"] is None
+    assert [len(g["problems"]) for g in out["groups"]] == [len(g["problems"]) for g in v["groups"]]
+    assert [len(g["problems"]) for g in out["groups"]] == [len(g["problems"]) for g in v["groups"]]
+
+
+def test_stub_can_be_enabled_with_env(monkeypatch):
+    monkeypatch.setenv("WEBSCOPE_FREE_LIMIT", "5")
+    assert apply_free_limit_enabled() is True
+
+
+def test_default_threshold_is_five():
     assert FREE_FINDING_LIMIT == 5
 
 
 def test_truncates_to_five_by_severity_and_reports_hidden():
     v = _view()
-    out = apply_free_limit(v)
+    out = apply_free_limit(v, limit=5)
     own = [g for g in out["groups"] if g["key"] in ("critical", "serious", "moderate", "minor")]
     shown = sum(len(g["problems"]) for g in own)
     assert shown == 5
@@ -93,13 +121,17 @@ def test_does_not_mutate_input():
     assert [len(g["problems"]) for g in v["groups"]] == snapshot
 
 
-def test_zero_limit_hides_all_own():
+def test_zero_limit_means_no_limit():
+    """0 — это «без ограничений»: отчёт отдаётся целиком."""
     v = _view()
     out = apply_free_limit(v, limit=0)
-    own = [g for g in out["groups"] if g["key"] in ("critical", "serious", "moderate", "minor")]
-    assert own == []
-    assert out["free_stub"]["shown"] == 0
-    assert out["free_stub"]["hidden"] == 8
+    assert out["free_stub"] is None
+    assert [len(g["problems"]) for g in out["groups"]] == [len(g["problems"]) for g in v["groups"]]
+
+
+def test_limit_one_keeps_external_groups():
+    v = _view()
+    out = apply_free_limit(v, limit=1)
     assert any(g["key"] == "external" for g in out["groups"])  # внешние не режем
 
 

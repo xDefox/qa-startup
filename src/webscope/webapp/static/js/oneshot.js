@@ -92,7 +92,7 @@
     const body = {
       url: String(data.get('url') || '').trim(),
       organization_id: organizationId,
-      max_pages: Number.parseInt(data.get('max_pages'), 10) || 10,
+      max_pages: Number.parseInt(data.get('max_pages'), 10) || 30,
       checks: Array.from(form.querySelectorAll('input[name="checks"]:checked')).map(function (item) {
         return item.value;
       }),

@@ -17,6 +17,9 @@ from ..webhook_queue import WebhookEvent
 router = APIRouter(tags=["api"])
 LOGGER = logging.getLogger("webscope.api")
 
+# Сколько страниц обходит разовая проверка, если в теле запроса max_pages нет.
+DEFAULT_ONESHOT_PAGES = 30
+
 
 @router.get("/api/sites")
 def api_sites(
@@ -538,12 +541,12 @@ async def api_scan_oneshot(
     background_tasks: BackgroundTasks,
     state: AppState = Depends(get_state),
 ):
-    """Разовый скан с использованием пакета сканов.
+    """Разовый скан сайта (пакет сканов не обязателен).
 
     Body: {
         "url": "https://example.com",
         "organization_id": int,
-        "max_pages": 10,
+        "max_pages": 30,
         "checks": ["a11y", "console", "forms", "performance"],
         "auth_enabled": false,
         "auth_kind": "basic",
@@ -555,7 +558,8 @@ async def api_scan_oneshot(
     body = await request.json()
     url = body.get("url", "").strip()
     organization_id = body.get("organization_id")
-    max_pages = body.get("max_pages", 10)
+    # Полный доступ: 30 страниц по умолчанию (было 10 «из пакета»).
+    max_pages = body.get("max_pages") or DEFAULT_ONESHOT_PAGES
     checks = body.get("checks", ["a11y", "console", "forms", "performance"])
     auth_enabled = body.get("auth_enabled", False)
     auth_kind = body.get("auth_kind", "basic")
@@ -572,15 +576,12 @@ async def api_scan_oneshot(
     if get_organization(state.storage, organization_id, owner_id=user["id"]) is None:
         return JSONResponse({"detail": "Организация не найдена"}, status_code=404)
 
-    # Проверяем наличие активного пакета
+    # Пакет сканов — необязателен: пока доступ полный, разовая проверка
+    # запускается без оплаты. Если пакет есть, списываем скан, чтобы остаток
+    # в настройках организации оставался честным.
     pkg = state.storage.get_active_package_for_org(organization_id)
-    if not pkg:
-        return JSONResponse({"detail": "Нет активного пакета сканов"}, status_code=402)
-
-    # Списываем скан
-    pkg = state.storage.consume_scan(pkg.id)
-    if not pkg:
-        return JSONResponse({"detail": "Пакет исчерпан или неактивен"}, status_code=402)
+    if pkg is not None:
+        pkg = state.storage.consume_scan(pkg.id)
 
     # Создаём временный сайт для сканирования (или используем существующий)
     from ..services.site_service import create_site as create_site_service
@@ -638,12 +639,11 @@ async def api_scan_oneshot(
         state.tasks.add(task)
         task.add_done_callback(state.tasks.discard)
 
-    return JSONResponse(
-        {
-            "status": "started",
-            "site_id": site.id,
-            "run_id": run.id,
-            "package_scans_left": pkg.scans_left,
-        },
-        status_code=202,
-    )
+    payload: dict = {
+        "status": "started",
+        "site_id": site.id,
+        "run_id": run.id,
+    }
+    if pkg is not None:
+        payload["package_scans_left"] = pkg.scans_left
+    return JSONResponse(payload, status_code=202)

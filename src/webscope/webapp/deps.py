@@ -22,9 +22,10 @@ from .storage import Run
 
 def scan_limit_response(state: AppState, request: Request) -> PlainTextResponse | JSONResponse | None:
     """Проверяет лимиты запуска сканов; None — можно запускать."""
+    limit = max_concurrent_scans()
     if not state.limiter.allow(client_key(request)):
         message = "Слишком много запусков проверки с одного адреса. Попробуйте через минуту."
-    elif state.storage.count_running() >= max_concurrent_scans():
+    elif limit > 0 and state.storage.count_running() >= limit:
         message = "Сейчас выполняется максимум проверок. Попробуйте через пару минут."
     else:
         return None

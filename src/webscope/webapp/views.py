@@ -91,7 +91,14 @@ def problem_view(group: dict) -> dict:
 # Полный отчёт/выгрузки гейтятся отдельно (см. docs); здесь — отображение.
 
 def _free_limit() -> int:
+    """Сколько находок показывает бесплатный доступ.
+
+    ``WEBSCOPE_FREE_LIMIT`` не задан или 0 — ограничения нет (0 = все находки,
+    полный доступ). Отрицательное/мусорное значение — безопасный дефолт.
+    """
     raw = (os.environ.get("WEBSCOPE_FREE_LIMIT") or "").strip()
+    if not raw:
+        return 0
     try:
         value = int(raw)
     except ValueError:
@@ -99,6 +106,15 @@ def _free_limit() -> int:
     return value if value >= 0 else FREE_FINDING_LIMIT
 
 
+def apply_free_limit_enabled() -> bool:
+    """Нужно ли резать отчёт: включается только явным ``WEBSCOPE_FREE_LIMIT``.
+
+    Пока идёт пилот, доступ полный — ни подписка, ни пакет сканов не нужны.
+    """
+    return _free_limit() > 0
+
+
+# Порог для явно включённой заглушки: ровно то число, что было в платном тарифе.
 FREE_FINDING_LIMIT = 5
 
 # Порядок показа: критично → существенно → средние (moderate) → малые → внешние.
@@ -147,16 +163,19 @@ def _breakdown_text(kept: list) -> str:
 def apply_free_limit(view: dict | None, limit: int | None = None) -> dict | None:
     """Возвращает копию `view` с ограничением находок для Free; не мутирует вход.
 
-    `limit=None` → `_free_limit()` (env `WEBSCOPE_FREE_LIMIT`, по умолчанию 5).
-    `limit=0` → ничего не показывать (все own-группы пусты), `limit<0` не использовать.
+    `limit=None` → `_free_limit()` (env `WEBSCOPE_FREE_LIMIT`, по умолчанию без лимита).
+    `limit<=0` → ограничения нет, возвращаем отчёт как есть (полный доступ).
     Ставит `view["free_stub"]`: None (не нужна) или
     {shown, hidden, total, limit, breakdown{critical,serious,moderate,minor}}.
     """
     if not view:
         return view
     lim = _free_limit() if limit is None else int(limit)
-    if lim < 0:
-        return view
+    if lim <= 0:
+        # Полный доступ: не режем, но шаблон ждёт ключ `free_stub`.
+        out = dict(view)
+        out["free_stub"] = None
+        return out
 
     own_groups = [g for g in view.get("groups", []) if g.get("key") in _KEEP_GROUP_KEYS]
     other_groups = [g for g in view.get("groups", []) if g.get("key") not in _KEEP_GROUP_KEYS]

@@ -24,7 +24,13 @@ from ..services.site_service import (
 )
 from ..state import AppState, get_state
 from ..urls import normalize_url
-from ..views import SCHEDULE_LABELS, SCHEDULE_OPTIONS, apply_free_limit, build_report_view
+from ..views import (
+    SCHEDULE_LABELS,
+    SCHEDULE_OPTIONS,
+    apply_free_limit,
+    apply_free_limit_enabled,
+    build_report_view,
+)
 
 router = APIRouter()
 
@@ -179,22 +185,16 @@ def _report_context(state: AppState, site, run, *, pending=None, last_error=None
     }
 
 
-def _is_free_access(storage, organization_id: int | None) -> bool:
-    """Free-доступ: нет активной оплаченной подписки и нет активного пакета.
+def _full_access() -> bool:
+    """Полный доступ без оплаты: пока пилот — включён всегда.
 
-    Биллинг подключается постепенно: пока нет подписки/пакета — free.
-    `organization_id=None` → free. Статус подписки `active`/`trial` + план не free → не free.
+    Раньше отчёт резался до пяти находок для всех, у кого нет подписки или
+    пакета сканов, а баннер предлагал «сменить тариф». Оплата на сайте не
+    подключена — значит и ограничивать нечем: показываем отчёт целиком.
+    Вернуть платную заглушку можно переменной WEBSCOPE_FREE_LIMIT (число
+    находок для бесплатного доступа).
     """
-    if not organization_id:
-        return True
-    sub = storage.get_organization_subscription(organization_id)
-    paid = bool(
-        sub
-        and (sub.get("plan") or "").strip().lower() not in ("", "free")
-        and (sub.get("status") or "").strip().lower() in ("active", "trial")
-    )
-    pkg = storage.get_active_package_for_org(organization_id)
-    return not (paid or pkg)
+    return not apply_free_limit_enabled()
 
 
 @router.get("/sites/{site_id}", response_class=HTMLResponse)
@@ -205,8 +205,8 @@ def site_page(request: Request, site_id: int, state: AppState = Depends(get_stat
     newest = state.storage.latest_run(site.id)
     last_error = newest.error if newest and newest.status == "error" else None
     context = _report_context(state, site, last, pending=pending, last_error=last_error)
-    # Free-заглушка: 5 находок + «осталось N, смените тариф»; оплаченным — полное.
-    if context.get("view") is not None and _is_free_access(state.storage, site.organization_id):
+    # Заглушка «5 находок + смените тариф» выключена: полный доступ.
+    if context.get("view") is not None and apply_free_limit_enabled():
         context["view"] = apply_free_limit(context["view"])
     return _page(state, request, "site.html", context)
 
@@ -237,8 +237,8 @@ def run_detail(request: Request, site_id: int, run_id: int, state: AppState = De
     if not run or run.site_id != site.id:
         raise HTTPException(status_code=404, detail="Прогон не найден")
     context = _report_context(state, site, run)
-    # та же Free-заглушка, что на основной странице отчёта
-    if context.get("view") is not None and _is_free_access(state.storage, site.organization_id):
+    # тот же полный доступ, что и на основной странице отчёта
+    if context.get("view") is not None and apply_free_limit_enabled():
         context["view"] = apply_free_limit(context["view"])
     context["is_history"] = True
     return _page(state, request, "site.html", context)

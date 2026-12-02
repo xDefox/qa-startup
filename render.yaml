@@ -21,11 +21,12 @@ services:
       # только инстансу со платным планом и ровно одному — держим один инстанс).
       - key: PLAYWRIGHT_BROWSERS_PATH
         value: "/ms-playwright"
-      # Chromium падает по OOM на 512 МБ free — держим 1 прогон; при OOM апгрейд Render Starter 1 ГБ.
+      # Лимитов на проверки нет (пилот, полный доступ). Параллельные сканы
+      # держим в разумных рамках: Chromium на 1 ГБ падает по OOM пачкой.
       - key: WEBSCOPE_MAX_CONCURRENT_SCANS
-        value: "1"
+        value: "2"
       - key: WEBSCOPE_SCAN_TIMEOUT
-        value: "60"
+        value: "120"
       - key: WEBSCOPE_ALLOW_PRIVATE
         value: "0"
       # Диск может быть потерян (пересоздание сервиса, смена плана). Чтобы стенд

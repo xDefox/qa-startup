@@ -18,9 +18,12 @@ from collections import defaultdict, deque
 
 from fastapi import Request
 
-DEFAULT_LIMIT = 20
+# Пока идёт пилот, лимитов запуска нет: 0 = «не ограничивать».
+# Значения из окружения (WEBSCOPE_RATE_LIMIT, WEBSCOPE_MAX_CONCURRENT_SCANS)
+# по-прежнему работают — если понадобится прикрыть стенд, достаточно их задать.
+DEFAULT_LIMIT = 0
 DEFAULT_WINDOW_SECONDS = 60.0
-DEFAULT_MAX_CONCURRENT = 2
+DEFAULT_MAX_CONCURRENT = 0
 
 
 def client_key(request: Request) -> str:
@@ -46,8 +49,13 @@ def _env_int(name: str, default: int) -> int:
 
 
 def rate_limit() -> int:
-    """Сколько запусков проверки разрешено с одного адреса за окно."""
-    return _env_int("WEBSCOPE_RATE_LIMIT", DEFAULT_LIMIT)
+    """Сколько запусков проверки разрешено с одного адреса за окно (0 — без лимита)."""
+    raw = (os.environ.get("WEBSCOPE_RATE_LIMIT") or "").strip()
+    try:
+        value = int(raw)
+    except ValueError:
+        return DEFAULT_LIMIT
+    return max(0, value)
 
 
 def rate_window_seconds() -> float:
@@ -55,22 +63,34 @@ def rate_window_seconds() -> float:
 
 
 def max_concurrent_scans() -> int:
-    """Сколько прогонов может выполняться параллельно."""
-    return _env_int("WEBSCOPE_MAX_CONCURRENT_SCANS", DEFAULT_MAX_CONCURRENT)
+    """Сколько прогонов может выполняться параллельно (0 — без лимита)."""
+    raw = (os.environ.get("WEBSCOPE_MAX_CONCURRENT_SCANS") or "").strip()
+    try:
+        value = int(raw)
+    except ValueError:
+        return DEFAULT_MAX_CONCURRENT
+    return max(0, value)
 
 
 class RateLimiter:
     """Скользящее окно: не больше ``limit`` событий на ключ за ``window`` секунд."""
 
     def __init__(self, limit: int, window_seconds: float, clock=time.monotonic) -> None:
-        self.limit = max(1, limit)
+        # limit <= 0 — ограничения нет: окно не заполняется, память не растёт.
+        self.limit = int(limit)
         self.window = max(1.0, float(window_seconds))
         self._clock = clock
         self._events: dict[str, deque[float]] = defaultdict(deque)
         self._lock = threading.Lock()
 
+    @property
+    def unlimited(self) -> bool:
+        return self.limit <= 0
+
     def allow(self, key: str) -> bool:
         """Пропускает событие и запоминает его, если лимит не исчерпан."""
+        if self.unlimited:
+            return True
         now = self._clock()
         with self._lock:
             events = self._events[key]

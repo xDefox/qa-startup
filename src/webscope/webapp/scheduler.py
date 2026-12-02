@@ -28,12 +28,18 @@ SCHEDULES = {
 }
 
 
+# Обход по умолчанию: 30 страниц и глубина 3. Прежние 20/2 были лимитом
+# «бесплатного» тарифа — пока доступ полный, обходим сайт шире.
+DEFAULT_MAX_PAGES = 30
+DEFAULT_DEPTH = 3
+
+
 @dataclass
 class ScanOptions:
     """Параметры проверки сайта для веб-версии."""
 
-    max_pages: int = 20
-    depth: int = 2
+    max_pages: int = DEFAULT_MAX_PAGES
+    depth: int = DEFAULT_DEPTH
     timeout_ms: int = 30_000
     allow_private: bool = False
     checks: list[str] | None = None

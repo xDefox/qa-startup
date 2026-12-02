@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import card, field, input, select, checkbox, btn, auth_fields, alert, empty_state %}
 {% block title %}Разовая проверка сайта — webscope{% endblock %}
-{% block description %}Разовая проверка сайта из пакета организации: один скан, отчёт с оценкой и планом действий.{% endblock %}
+{% block description %}Разовая проверка сайта: один прогон, отчёт с оценкой и планом действий. Без подписки и пакетов.{% endblock %}
 {% block scripts %}<script src="/static/js/oneshot.js"></script>{% endblock %}
 
 {% block content %}
@@ -9,7 +9,7 @@
   <div>
     <span class="eyebrow"><span class="eyebrow__dot"></span>Без подписки</span>
     <h1>Разовая проверка сайта</h1>
-    <p class="page-header__meta">Проверка из пакета организации: один прогон списывает один скан. История отчётов включена.</p>
+    <p class="page-header__meta">Один прогон по адресу: полный отчёт и история. Подписка и пакеты сканов не нужны.</p>
   </div>
   <div class="page-header__actions">
     <a class="pill" href="/dashboard">Кабинет</a>
@@ -32,9 +32,9 @@
             <option value="">Организаций нет</option>
             {% endfor %}
           </select>
-          <p class="field-hint">Скан спишется с пакета этой организации.</p>
+          <p class="field-hint">Отчёт попадёт в кабинет этой организации.</p>
         </div>
-        {{ field("Макс. страниц", input("max_pages", type="number", value="10", attrs={"min": "1", "max": "100"}), help_text="Чем больше страниц, тем дольше проверка.", id="max_pages") }}
+        {{ field("Макс. страниц", input("max_pages", type="number", value="30", attrs={"min": "1"}), help_text="По умолчанию 30 — столько страниц обойдёт проверка. Верхнего предела нет.", id="max_pages") }}
       </div>
 
       <fieldset class="field">
@@ -68,8 +68,8 @@
     </ul>
     {% endcall %}
 
-    {% call card("Пакеты сканов") %}
-    <p class="muted small">Один прогон списывает один скан из пакета. Остаток виден в настройках сайта.</p>
+    {% call card("Пока — полный доступ") %}
+    <p class="muted small">Оплата и пакеты сканов не нужны: проверки и полные отчёты доступны без подписки.</p>
     {% endcall %}
   </aside>
 </div>
