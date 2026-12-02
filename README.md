@@ -64,7 +64,14 @@ cd /home/kuga/Work/qa-startup
 
 # Полный аудит + machine-readable форматы:
 .venv/bin/webscope scan https://ваш-сайт.рф --checks all --format json
+
+# Демо-аккаунт и 40 проверок в data/webscope.db (вход: адин / админ):
+.venv/bin/webscope seed-demo --db data/webscope.db --runs 40
 ```
+
+База веб-интерфейса — `data/webscope.db` (меняется через `WEBSCOPE_DB_PATH`).
+На платформе этот путь обязан указывать на постоянный диск, иначе после деплоя
+аккаунты и история проверок пропадают — см. `docs/DEPLOY.md`.
 
 - Форматы вывода: text, plain, json, html, sarif, junit.
 - Тесты: `pytest -m "not e2e"`.

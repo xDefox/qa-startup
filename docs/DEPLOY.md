@@ -54,6 +54,51 @@ curl -s -o /dev/null -w '%{http_code}\n' https://webscope.duckdns.org/
 curl -s -o /dev/null -w '%{http_code}\n' https://webscope.duckdns.org/static/css/base.css
 ```
 
+## Где лежит база и почему она «слетает»
+
+SQLite-файл (`WEBSCOPE_DB_PATH`, по умолчанию `data/webscope.db`) должен лежать
+на **постоянном диске**. Если путь указывает в контейнер (`/tmp/...`, `/app/...`)
+или диск не смонтирован, каждый деплой/рестарт даёт пустую базу: аккаунта нет,
+история проверок пропала — ровно тот симптом «приходится регистрироваться заново».
+
+| Платформа | Путь к базе | Постоянный диск |
+|---|---|---|
+| Fly.io | `/data/webscope.db` | `[[mounts]]` → volume `webscope_data` (уже в `fly.toml`) |
+| Render | `/data/webscope.db` | `disk: webscope-data` в `render.yaml` |
+| VPS / docker compose | `/data/webscope.db` | named volume `webscope-data` (уже в `docker-compose.yml`) |
+| Локально | `data/webscope.db` | файл в репозитории (в git не попадает: `*.db`) |
+
+Проверка на Fly, что база реально на volume:
+
+```bash
+flyctl ssh console -a webscope -C "ls -la /data && df -h /data"
+flyctl volumes list -a webscope   # volume webscope_data должен быть attached
+```
+
+Если volume пересоздали (переезд региона, `flyctl volumes destroy`), база
+пустая — и это ожидаемо. Чтобы стенд не открывался «с нуля», включено
+автонаполнение `WEBSCOPE_SEED_DEMO=1`: на **пустой** базе при старте создаётся
+демо-аккаунт и 40 проверок, на заполненной — ничего не меняется.
+
+## Демо-аккаунт и история проверок
+
+Наполнить базу вручную (локально или через `flyctl ssh` в контейнере):
+
+```bash
+# 40 проверок, аккаунт «адин» / «админ», база data/webscope.db
+webscope seed-demo --db data/webscope.db --runs 40
+
+# другой логин/пароль и другая база
+webscope seed-demo --db /data/webscope.db --email owner@example.com \
+  --password 'strong-password' --runs 40
+```
+
+Команда идемпотентна: логин ищется без учёта регистра, пароль обновляется,
+а сайтам с уже существующей историей новые прогоны не добавляются
+(`--force` — добавить). Демо-вход `адин / админ` — это короткий логин и
+короткий пароль, поэтому для публичного инстанса задайте
+`WEBSCOPE_SEED_EMAIL` и `WEBSCOPE_SEED_PASSWORD` (и удалите демо-аккаунт).
+
 ## Вход и регистрация
 
 Кабинет закрыт по умолчанию: при первом открытии создайте аккаунт на

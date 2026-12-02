@@ -27,6 +27,7 @@ from .presentation import register_filters
 from .routes import api, auth, dashboard, pages, reports
 from .routes import uploads as upload_routes
 from .scheduler import Monitor, Scheduler, default_scanner
+from .seed import seed_from_env
 from .services.site_service import ensure_default_organization, migrate_add_organization_id
 from .state import STATE_KEY, AppState
 from .storage import Storage
@@ -69,6 +70,9 @@ def create_app(
     migrate_add_organization_id(storage)
     ensure_default_organization(storage)
     bootstrap_env_admin(storage)
+    # Пустой диск после деплоя не должен означать «регистрируйтесь заново»:
+    # WEBSCOPE_SEED_DEMO=1 один раз создаёт демо-аккаунт и историю проверок.
+    seed_from_env(storage)
 
     upload_dir = Path(local_dir) if local_dir is not None else LOCAL_DIR
     upload_dir.mkdir(parents=True, exist_ok=True)

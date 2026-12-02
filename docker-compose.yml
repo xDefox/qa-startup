@@ -20,6 +20,9 @@ services:
       - WEBSCOPE_HOST=0.0.0.0
       - WEBSCOPE_PORT=8000
       - WEBSCOPE_DB_PATH=/data/webscope.db
+      # Том webscope-data переживает `docker compose up --build`; если его всё же
+      # удалили (down -v), пустая база наполнится демо-аккаунтом и историей.
+      - WEBSCOPE_SEED_DEMO=1
       - WEBSCOPE_ALLOW_PRIVATE=0
       - WEBSCOPE_PUBLIC_URL=https://demo.webscope.io
       - PLAYWRIGHT_BROWSERS_PATH=/ms-playwright

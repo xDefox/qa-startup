@@ -135,6 +135,31 @@ def build_parser() -> argparse.ArgumentParser:
     diff_cmd.add_argument("new", type=Path, help="Файл нового снимка (JSON)")
     diff_cmd.add_argument("--format", choices=("text", "json"), default="text")
 
+    seed_cmd = sub.add_parser("seed-demo", help="Создать демо-аккаунт и историю проверок в базе")
+    seed_cmd.add_argument(
+        "--db",
+        type=Path,
+        default=Path(os.environ.get("WEBSCOPE_DB_PATH", "data/webscope.db")),
+        help="Файл базы данных SQLite (по умолчанию data/webscope.db)",
+    )
+    seed_cmd.add_argument(
+        "--email",
+        default=os.environ.get("WEBSCOPE_SEED_EMAIL", "адин"),
+        help="Логин аккаунта (email или простое имя)",
+    )
+    seed_cmd.add_argument(
+        "--password",
+        default=os.environ.get("WEBSCOPE_SEED_PASSWORD", "админ"),
+        help="Пароль аккаунта",
+    )
+    seed_cmd.add_argument(
+        "--runs",
+        type=int,
+        default=40,
+        help="Сколько проверок создать (по умолчанию 40)",
+    )
+    seed_cmd.add_argument("--force", action="store_true", help="Досоздать прогоны даже там, где история уже есть")
+
     history_cmd = sub.add_parser("history", help="История прогонов по сайту")
     history_cmd.add_argument("url", help="Адрес сайта")
     history_cmd.add_argument("--dir", type=Path, required=True, help="Каталог истории")
@@ -296,6 +321,33 @@ def cmd_serve(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_seed_demo(args: argparse.Namespace) -> int:
+    """Наполняет базу демо-данными: аккаунт, сайты и ``--runs`` проверок."""
+    from .webapp.seed import seed_demo_data
+    from .webapp.services.site_service import ensure_default_organization, migrate_add_organization_id
+    from .webapp.storage import Storage
+
+    if args.runs < 0:
+        print("webscope: --runs не может быть отрицательным", file=sys.stderr)
+        return EXIT_ERROR
+    storage = Storage(args.db)
+    try:
+        migrate_add_organization_id(storage)
+        ensure_default_organization(storage)
+        summary = seed_demo_data(
+            storage,
+            email=args.email,
+            password=args.password,
+            runs=args.runs,
+            force=args.force,
+        )
+    finally:
+        storage.close()
+    print(f"{summary.as_text()} → {args.db}")
+    print(f"вход: {summary.email} / {'*' * len(args.password)}")
+    return EXIT_OK
+
+
 def cmd_mcp(args: argparse.Namespace) -> int:
     from .mcp_server import serve
 
@@ -412,6 +464,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_history(args)
     if args.command == "mcp":
         return cmd_mcp(args)
+    if args.command == "seed-demo":
+        return cmd_seed_demo(args)
     if args.command == "serve":
         return cmd_serve(args)
     parser.error(f"неизвестная команда: {args.command}")

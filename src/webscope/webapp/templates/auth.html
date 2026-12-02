@@ -22,7 +22,9 @@
 
   <form method="post" action="/auth/login" class="stack">
     {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-    {{ field("Email", input("email", type="email", autocomplete="username", required=True, placeholder="you@example.com", attrs={"spellcheck": "false"}), id="email") }}
+    {# Логин может быть и email, и простым именем (демо-аккаунт «адин»):
+       type="email" заставлял браузер блокировать отправку такой формы. #}
+    {{ field("Логин или email", input("email", type="text", autocomplete="username", required=True, placeholder="you@example.com", attrs={"spellcheck": "false", "autocapitalize": "none"}), id="email") }}
     {{ field("Пароль", input("password", type="password", autocomplete="current-password", required=True, placeholder="Пароль"), id="password") }}
     <div class="form-actions">
       {{ btn("Войти", type="submit", size="lg", icon_name="arrow-right", icon_right=True) }}

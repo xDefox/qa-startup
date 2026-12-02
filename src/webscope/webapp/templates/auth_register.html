@@ -21,7 +21,7 @@
   {% if error %}{{ alert(error, variant="error", icon_name="alert") }}{% endif %}
 
   <form method="post" action="/auth/register" class="stack">
-    {{ field("Email", input("email", type="email", value=email, autocomplete="username", required=True, placeholder="you@example.com", attrs={"spellcheck": "false"}), id="email") }}
+    {{ field("Email", input("email", type="email", value=email, autocomplete="username", required=True, placeholder="you@example.com", attrs={"spellcheck": "false"}), id="email", help_text="На этот адрес приходят отчёты. Вход — по нему же.") }}
     {{ field("Пароль", input("password", type="password", autocomplete="new-password", required=True, placeholder="Не короче " ~ min_password ~ " символов"), help_text="Минимум " ~ min_password ~ " символов.", id="password") }}
     {{ field("Ещё раз пароль", input("password_confirm", type="password", autocomplete="new-password", required=True, placeholder="Повторите пароль"), id="password_confirm") }}
     <div class="form-actions">

@@ -12,6 +12,8 @@ evidence/
 *.json
 *.sarif
 *.db
+*.db-wal
+*.db-shm
 *.sqlite
 pitch/
 
