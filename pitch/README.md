@@ -1,5 +1,13 @@
 # Питч webscope
 
+> **Новое (2026-12-02):** рынок и экономика пересчитаны по реальным данным.
+> Оригинальный билдер не тронут — `build_pitch5.py` как был; правки лежат отдельно
+> в `build_pitch5_v3.py`. PDF собирается без deckcraft-cli:
+> `python3 pitch/render_deck.py` (или `--builder original` для исходной версии).
+> Готовые файлы: `webscope-pitch-5min-v3.pdf` и `webscope-pitch-5min-original.pdf`.
+> Источники и список правок — `webscope-pitch-final-notes.md`,
+> сценарий речи — `speech-5min.md`.
+
 Три версии и отдельный Q&A:
 
 - **5 минут, 12 слайдов** — `webscope-pitch-5min.pdf` — актуальная версия для
