@@ -5,6 +5,25 @@ notes, assets, and script»), билдер `pitch/build_pitch5.py`.
 
 ---
 
+## 0. Раскладка файлов: оригинал не тронут
+
+| Файл | Что это |
+|---|---|
+| `pitch/build_pitch5.py` | **ваш оригинал, байт в байт** из `main@df20762` (sha256 совпадает) |
+| `pitch/build_pitch5_v3.py` | форк с пересчётом рынка и экономики (отличается 33 строками) |
+| `pitch/render_deck.py` | рендер в PDF без deckcraft-cli, по умолчанию берёт v3 |
+| `pitch/webscope-pitch-5min-original.pdf` | как ваша дека выглядит сейчас — для сверки |
+| `pitch/webscope-pitch-5min-v3.pdf` | версия с исправленными слайдами 08 и 09 |
+
+`build_pitch5_v3.py` пишет свои выходные файлы в `webscope-pitch-5min-v3.*`,
+поэтому даже запуск через CLI не перезапишет `webscope-pitch-5min.deckcraft`
+и `.pptx`. Ваш билдер и результаты его работы остаются как были.
+
+```bash
+python3 pitch/render_deck.py                       # v3  → webscope-pitch-5min-v3.pdf
+python3 pitch/render_deck.py --builder original    # оригинал → ...-original.pdf
+```
+
 ## 1. Главное: деку теперь можно собрать без deckcraft-cli
 
 `build_pitch5.py` — не рендерер, а генератор команд для `deckcraft-cli`
@@ -38,7 +57,7 @@ python3 pitch/render_deck.py --out x.pdf    # другое имя файла
 
 ---
 
-## 2. Что изменено в `build_pitch5.py` (слайд 08 и 09)
+## 2. Что изменено в форке (слайд 08 и 09)
 
 ### Слайд 08 «Рынок» — считаем от реальных доменов
 
@@ -114,8 +133,8 @@ python3 pitch/render_deck.py --out x.pdf    # другое имя файла
 ## 5. Что со старыми файлами
 
 - `pitch/build_deck_final.py` и `pitch/webscope-pitch-final.pdf` (моя сборка
-  «зелёной» деки до вашего билдера) удалены — теперь единственный источник
-  правды это `build_pitch5.py` + `render_deck.py`.
+  «зелёной» деки до вашего билдера) удалены: источник правды — `build_pitch5.py`,
+  правки — в `build_pitch5_v3.py`.
 - `pitch/fonts/` оставлен: там JetBrains Mono с кириллицей, его использует
   рендерер (в вашем окружении путь к Nerd Font системный).
 - `pitch/speech-5min.md` переписан под фактические 12 слайдов и ваш тайминг

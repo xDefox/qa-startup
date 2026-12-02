@@ -7,12 +7,14 @@
 без CLI. Шрифты и картинки берутся из `pitch/assets/`.
 
 Запуск:
-    python3 pitch/render_deck.py                      # 5-минутная версия → PDF
+    python3 pitch/render_deck.py                      # v3 → PDF
+    python3 pitch/render_deck.py --builder original    # нетронутый build_pitch5.py
     python3 pitch/render_deck.py --out my.pdf
     python3 pitch/render_deck.py --all                # включая скрытые Q&A
     python3 pitch/render_deck.py --notes              # вместе с заметками в stdout
 
 Результат по умолчанию: pitch/webscope-pitch-5min-v3.pdf
+(для --builder original: pitch/webscope-pitch-5min-original.pdf)
 Поддерживаются команды, которые реально используют build_deck.py/build_pitch5.py:
 file.*, design.*, slide.new/hide/notes, insert.textBox, insert.picture,
 format.* (font, size, bold, color, align, anchor, lineSpacing, margins,
@@ -372,9 +374,15 @@ def render(slides: list[Slide], out: Path, include_hidden: bool = False) -> list
 
 
 # ------------------------------------------------------------------ запуск
-def load_deck(top: int | None = None):
+#: какой генератор рендерить: v3 (пересчитанный рынок/экономика) или оригинал
+BUILDERS = {"v3": "build_pitch5_v3", "original": "build_pitch5"}
+
+
+def load_deck(builder: str = "v3"):
     """Собирает Deck их же кодом, подменив только отсутствующие шрифты."""
     sys.path.insert(0, str(ROOT))
+    import importlib  # noqa: PLC0415
+
     import build_deck as bd  # noqa: PLC0415
 
     bd.FONTS["mono"] = (
@@ -382,24 +390,24 @@ def load_deck(top: int | None = None):
         str(LOCAL_FONTS / "JetBrainsMono-400.ttf"),
         str(LOCAL_FONTS / "JetBrainsMono-700.ttf"),
     )
-    import build_pitch5 as b5  # noqa: PLC0415
-
-    deck = b5.build()
-    if top:
-        bd.TOTAL = top
-    return deck
+    module = importlib.import_module(BUILDERS[builder])
+    return module.build()
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--out", default=str(ROOT / "webscope-pitch-5min-v3.pdf"))
+    ap.add_argument("--builder", choices=sorted(BUILDERS), default="v3",
+                    help="v3 — с пересчётом рынка/экономики, original — как в main")
+    ap.add_argument("--out", default=None)
     ap.add_argument("--all", action="store_true", help="включая скрытые слайды Q&A")
     ap.add_argument("--notes", action="store_true", help="напечатать заметки спикера")
     args = ap.parse_args()
 
-    deck = load_deck()
+    deck = load_deck(args.builder)
     slides = parse_cmds(deck.cmds)
-    out = Path(args.out)
+    default_name = ("webscope-pitch-5min-original.pdf" if args.builder == "original"
+                    else "webscope-pitch-5min-v3.pdf")
+    out = Path(args.out) if args.out else ROOT / default_name
     problems = render(slides, out, include_hidden=args.all)
 
     visible = sum(1 for s in slides if not s.hidden)
