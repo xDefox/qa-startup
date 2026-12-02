@@ -18,7 +18,9 @@ from __future__ import annotations
 from ...context import ScanContext
 from ...models import Finding, Severity
 
-_SUBMIT_EVENTS = frozenset({"click", "submit", "pointerdown", "mousedown", "touchstart", "touchend", "keydown", "keyup"})
+_SUBMIT_EVENTS = frozenset(
+    {"click", "submit", "pointerdown", "mousedown", "touchstart", "touchend", "keydown", "keyup"}
+)
 
 _TEST_FIELDS = {
     "name": "Тест",
@@ -333,7 +335,7 @@ def run(page: object, ctx: ScanContext) -> list[Finding]:
                     rule="forms/email-without-autocomplete",
                     severity=Severity.MODERATE,
                     title="Email-поле без autocomplete",
-                    message="У email-поля нет autocomplete=\"email\" — клиенту приходится вводить адрес вручную.",
+                    message='У email-поля нет autocomplete="email" — клиенту приходится вводить адрес вручную.',
                     url=url,
                     selector=control.get("selector"),
                     snippet=control.get("snippet"),
@@ -345,8 +347,8 @@ def run(page: object, ctx: ScanContext) -> list[Finding]:
                 Finding(
                     rule="forms/tel-missing-inputmode",
                     severity=Severity.MODERATE,
-                    title="Поле телефона без inputmode=\"tel\"",
-                    message="У поля телефона нет inputmode=\"tel\" — на мобильном неудобно вводить номер.",
+                    title='Поле телефона без inputmode="tel"',
+                    message='У поля телефона нет inputmode="tel" — на мобильном неудобно вводить номер.',
                     url=url,
                     selector=control.get("selector"),
                     snippet=control.get("snippet"),

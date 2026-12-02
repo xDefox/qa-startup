@@ -246,7 +246,7 @@ def run(page: object, ctx: ScanContext) -> list[Finding]:
             Severity.MODERATE,
             "Нет canonical URL",
             "Поисковики решат сами, какую версию страницы считать основной; "
-            "если нет <link rel=\"canonical\"> — риск дублей и размытия веса.",
+            'если нет <link rel="canonical"> — риск дублей и размытия веса.',
             help_url="https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls",
         )
 
@@ -256,7 +256,7 @@ def run(page: object, ctx: ScanContext) -> list[Finding]:
             Severity.MODERATE,
             "Нет og:site_name",
             "В соцсетях и мессенджерах ссылка будет показываться без названия сайта — "
-            "добавьте <meta property=\"og:site_name\"> в head.",
+            'добавьте <meta property="og:site_name"> в head.',
             help_url="https://ogp.me/#global",
         )
 

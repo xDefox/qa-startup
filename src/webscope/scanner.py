@@ -722,8 +722,7 @@ def _resolve_checks(checks: Sequence[str] | None) -> list[str]:
     unknown = [name for name in requested if name not in REGISTRY]
     if unknown:
         raise ScanError(
-            f"Неизвестные проверки: {', '.join(unknown)}. "
-            f"Доступны: {', '.join(sorted(REGISTRY))}, all",
+            f"Неизвестные проверки: {', '.join(unknown)}. Доступны: {', '.join(sorted(REGISTRY))}, all",
         )
     return requested
 

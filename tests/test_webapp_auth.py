@@ -273,6 +273,7 @@ def test_env_admin_still_works(tmp_path: Path, stub_scanner, monkeypatch: pytest
         assert response.status_code == 303
         assert client.get("/dashboard").status_code == 200
 
+
 def test_first_user_gets_single_organization_for_legacy_sites(tmp_path: Path, stub_scanner) -> None:
     """Организации «Default», накопленные до входа, схлопываются в одну."""
     app = create_app(db_path=tmp_path / "legacy.sqlite", scanner_func=stub_scanner, notifier=lambda **kw: [])

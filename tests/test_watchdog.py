@@ -826,6 +826,64 @@ def test_site_watchdog_property():
 # ============================================================
 
 
+def _seed_site_with_snapshot(storage: Storage, url: str = "https://example.com"):
+    """Организация + сайт с watchdog и сохранённым снимком страницы."""
+    with storage._conn() as conn:
+        conn.execute(
+            "INSERT INTO organizations (name, owner_email, created_at) VALUES (?, ?, ?)",
+            ("Test Org", "test@test.com", "2026-11-09T12:00:00"),
+        )
+        conn.commit()
+
+    from webscope.watchdog import PageSnapshot
+
+    site = create_site(storage, url=url, organization_id=1)
+    storage.update_site(site.id, watchdog_enabled=True, watchdog_triggers=["webhook"])
+    current_pages = {
+        site.url: PageSnapshot(url=site.url, content_hash="hash1", etag=None, last_modified=None, status_code=200)
+    }
+    storage.save_site_snapshot(
+        site.id,
+        site.url,
+        {
+            page_url: {
+                "content_hash": page.content_hash,
+                "etag": page.etag,
+                "last_modified": page.last_modified,
+                "status_code": page.status_code,
+                "fetched_at": page.fetched_at,
+            }
+            for page_url, page in current_pages.items()
+        },
+    )
+    return site
+
+
+def test_webhook_change_detection_and_package_consumption():
+    """Вебхук -> детектор изменений -> списание скана из пакета (без браузера).
+
+    Сам инкрементальный прогон требует Chromium — он в
+    ``test_webhook_to_incremental_scan_flow`` под маркером ``browser``, иначе
+    джоба CI «not browser» падает на машине без установленного браузера.
+    """
+    storage = Storage(":memory:")
+    site = _seed_site_with_snapshot(storage)
+
+    from webscope.watchdog import ChangeDetector, PageSnapshot
+
+    detector = ChangeDetector(storage)
+    changed = detector.detect_changes(
+        site.id,
+        {site.url: PageSnapshot(url=site.url, content_hash="hash2", etag=None, last_modified=None, status_code=200)},
+    )[1]
+    assert changed == ["https://example.com"]
+
+    pkg = storage.create_scan_package(organization_id=1, scans_total=10, price_cents=2900)
+    pkg = storage.consume_scan(pkg.id)
+    assert pkg.scans_left == 9
+
+
+@pytest.mark.browser
 def test_webhook_to_incremental_scan_flow():
     """Полный флоу: вебхук -> детектор изменений -> инкрементальный скан."""
     storage = Storage(":memory:")

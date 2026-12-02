@@ -265,9 +265,7 @@ def login_page(request: Request, templates, *, error: str | None = None, next_ur
     )
 
 
-def register_page(
-    request: Request, templates, *, error: str | None = None, email: str = ""
-) -> HTMLResponse:
+def register_page(request: Request, templates, *, error: str | None = None, email: str = "") -> HTMLResponse:
     return templates.TemplateResponse(
         request,
         "auth_register.html",

@@ -61,10 +61,7 @@ def get_site_or_404(state: AppState, site_id: int, owner_id: int | None = None) 
 
 def index_cards(state: AppState, owner_id: int | None = None) -> list[SiteCard]:
     """Сайты с последним прогоном — данные главной и кабинета. Публичная модель — все сайты."""
-    return [
-        SiteCard(site=item, run=state.storage.latest_run(item.id))
-        for item in list_sites_service(state.storage)
-    ]
+    return [SiteCard(site=item, run=state.storage.latest_run(item.id)) for item in list_sites_service(state.storage)]
 
 
 def get_current_user(request: Request) -> dict:

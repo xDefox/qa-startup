@@ -974,9 +974,7 @@ class Storage:
         if not site_rows:
             # Попробуем любой сайт, чтобы создать подписку
             with self._conn() as conn:
-                site_rows = conn.execute(
-                    "SELECT id FROM sites LIMIT 1"
-                ).fetchall()
+                site_rows = conn.execute("SELECT id FROM sites LIMIT 1").fetchall()
         if not site_rows:
             return
         site_id = site_rows[0][0]
@@ -1179,13 +1177,11 @@ class Storage:
         """
         with self._conn() as conn:
             orphan_orgs = [
-                row["id"]
-                for row in conn.execute("SELECT id FROM organizations WHERE owner_id = 0 ORDER BY id")
+                row["id"] for row in conn.execute("SELECT id FROM organizations WHERE owner_id = 0 ORDER BY id")
             ]
             if orphan_orgs:
                 row = conn.execute(
-                    "SELECT organization_id FROM sites"
-                    " WHERE organization_id != 0 ORDER BY id LIMIT 1"
+                    "SELECT organization_id FROM sites WHERE organization_id != 0 ORDER BY id LIMIT 1"
                 ).fetchone()
                 primary = row["organization_id"] if row and row["organization_id"] in orphan_orgs else orphan_orgs[0]
                 conn.execute(

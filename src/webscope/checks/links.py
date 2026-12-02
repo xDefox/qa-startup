@@ -75,8 +75,8 @@ def run(page: object, ctx: ScanContext) -> list[Finding]:
                 Finding(
                     rule="links/target-blank-noopener",
                     severity=Severity.MINOR,
-                    title="Ссылка с target=\"_blank\" без rel=\"noopener\"",
-                    message="Открытая вкладка получает доступ к вашему сайту — укажите rel=\"noopener\".",
+                    title='Ссылка с target="_blank" без rel="noopener"',
+                    message='Открытая вкладка получает доступ к вашему сайту — укажите rel="noopener".',
                     url=url,
                     selector=a.get("selector"),
                     snippet=a.get("snippet"),
@@ -262,8 +262,7 @@ def _check_internal_links(candidates: list[dict], ctx: ScanContext) -> list[Find
                     severity=Severity.SERIOUS if status >= 500 else Severity.MODERATE,
                     title=f"Битая ссылка (HTTP {status})",
                     message=(
-                        f"Ссылка «{link.get('text') or link['url']}» ведёт на страницу, "
-                        f"которая отвечает HTTP {status}."
+                        f"Ссылка «{link.get('text') or link['url']}» ведёт на страницу, которая отвечает HTTP {status}."
                     ),
                     url=ctx.final_url,
                     selector=link.get("selector"),

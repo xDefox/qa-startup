@@ -4,6 +4,7 @@
 явным ``WEBSCOPE_FREE_LIMIT``. Ниже проверяем и сам механизм, и то, что без
 переменной отчёт не режется.
 """
+
 from __future__ import annotations
 
 import pytest
@@ -18,7 +19,22 @@ def _no_env_limit(monkeypatch):
 
 
 def _problem(sev, rule, n=1):
-    return {"severity": sev, "rule": rule, "meaning": rule, "fix": "fix", "count": n, "pages_count": 1, "selector": "", "snippet": "", "message": "", "source": "", "help_url": "", "details": {}, "id": None, "url": ""}
+    return {
+        "severity": sev,
+        "rule": rule,
+        "meaning": rule,
+        "fix": "fix",
+        "count": n,
+        "pages_count": 1,
+        "selector": "",
+        "snippet": "",
+        "message": "",
+        "source": "",
+        "help_url": "",
+        "details": {},
+        "id": None,
+        "url": "",
+    }
 
 
 def _view():
@@ -33,8 +49,21 @@ def _view():
         "groups": [
             {"title": "crit", "key": "critical", "count": 1, "problems": [_problem("critical", "forms/dead-submit")]},
             {"title": "ser", "key": "serious", "count": 1, "problems": [_problem("serious", "a11y/color-contrast")]},
-            {"title": "mod", "key": "moderate", "count": 2, "problems": [_problem("moderate", "content/missing-canonical"), _problem("moderate", "content/missing-structured-data")]},
-            {"title": "min", "key": "minor", "count": 4, "problems": [_problem("minor", f"minor/{i}") for i in range(4)]},
+            {
+                "title": "mod",
+                "key": "moderate",
+                "count": 2,
+                "problems": [
+                    _problem("moderate", "content/missing-canonical"),
+                    _problem("moderate", "content/missing-structured-data"),
+                ],
+            },
+            {
+                "title": "min",
+                "key": "minor",
+                "count": 4,
+                "problems": [_problem("minor", f"minor/{i}") for i in range(4)],
+            },
             {"title": "ext", "key": "external", "count": 1, "problems": [_problem("external", "links/external", 1)]},
             {"title": "fp", "key": "fp", "count": 1, "problems": [_problem("minor", "fp/x", 1)]},
         ],
@@ -42,7 +71,12 @@ def _view():
 
 
 def test_no_truncation_when_under_limit():
-    small = {"total": 3, "groups": [{"title": "m", "key": "minor", "count": 3, "problems": [_problem("minor", f"m{i}") for i in range(3)]}]}
+    small = {
+        "total": 3,
+        "groups": [
+            {"title": "m", "key": "minor", "count": 3, "problems": [_problem("minor", f"m{i}") for i in range(3)]}
+        ],
+    }
     out = apply_free_limit(small, limit=5)
     assert out["free_stub"] is None
     assert sum(len(g["problems"]) for g in out["groups"]) == 3
@@ -90,11 +124,19 @@ def test_truncates_to_five_by_severity_and_reports_hidden():
 
 
 def test_sample_one_critical_two_moderate_two_minor():
-    v = {"total": 5, "groups": [
-        {"title": "c", "key": "critical", "count": 1, "problems": [_problem("critical", "c")]},
-        {"title": "m", "key": "moderate", "count": 2, "problems": [_problem("moderate", "m1"), _problem("moderate", "m2")]},
-        {"title": "n", "key": "minor", "count": 2, "problems": [_problem("minor", "n1"), _problem("minor", "n2")]},
-    ]}
+    v = {
+        "total": 5,
+        "groups": [
+            {"title": "c", "key": "critical", "count": 1, "problems": [_problem("critical", "c")]},
+            {
+                "title": "m",
+                "key": "moderate",
+                "count": 2,
+                "problems": [_problem("moderate", "m1"), _problem("moderate", "m2")],
+            },
+            {"title": "n", "key": "minor", "count": 2, "problems": [_problem("minor", "n1"), _problem("minor", "n2")]},
+        ],
+    }
     out = apply_free_limit(v, limit=5)
     assert out["free_stub"] is None  # ровно 5, нечего скрывать
     assert sum(len(g["problems"]) for g in out["groups"]) == 5
