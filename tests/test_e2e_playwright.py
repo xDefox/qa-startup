@@ -9,6 +9,9 @@ from __future__ import annotations
 import pytest
 from playwright.async_api import async_playwright
 
+# Модуль поднимает Chromium: без `-m "not browser"` падает, если браузера нет.
+pytestmark = pytest.mark.browser
+
 
 @pytest.fixture(scope="session")
 async def browser():

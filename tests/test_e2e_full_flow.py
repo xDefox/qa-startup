@@ -16,6 +16,9 @@ from playwright.sync_api import sync_playwright
 
 BASE_URL = os.environ.get("E2E_BASE_URL", "http://127.0.0.1:8767")
 
+# Модуль поднимает Chromium: без `-m "not browser"` падает, если браузера нет.
+pytestmark = pytest.mark.browser
+
 
 @pytest.fixture(scope="session")
 def browser():

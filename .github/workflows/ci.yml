@@ -25,7 +25,17 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -e ".[dev,web]"
-      - run: pytest -m "not browser" -q
+      - name: Небраузерные тесты
+        shell: bash
+        run: |
+          set -o pipefail
+          pytest -m "not browser" -q 2>&1 | tee /tmp/tests.log
+      # полный лог джобы виден только в веб-интерфейсе GitHub; короткая
+      # выжимка уходит аннотациями — их видно в PR и через API
+      - name: Surface failures
+        if: failure()
+        shell: bash
+        run: grep -E "^(FAILED|ERROR)" /tmp/tests.log | sed 's/^/::error::/' || true
 
   test-browser:
     runs-on: ubuntu-latest
@@ -42,7 +52,9 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          pytest -m "browser" -q 2>&1 | tee /tmp/browser.log
+          # e2e-модули требуют запущенного сервера (E2E_BASE_URL) — их гоняем
+          # отдельно вручную; здесь только браузерные тесты на in-process app.
+          pytest -m "browser and not e2e" -q 2>&1 | tee /tmp/browser.log
       # полный лог джобы виден только в веб-интерфейсе GitHub; короткая
       # выжимка уходит аннотациями — их видно в PR и через API
       - name: Surface browser failures
